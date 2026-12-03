@@ -4,7 +4,7 @@ A NumPy implementation of a small, fully connected network that classifies handw
 
 `main.py` comes from [daxorinator/miniMNIST-python](https://github.com/daxorinator/miniMNIST-python), written for a workshop run by [CompSoc](https://github.com/ugcompsoc) at the University of Galway on 2024-10-16. That project is itself a Python port of [miniMNIST-c](https://github.com/konrad-gajdus/miniMNIST-c).
 
-The repository also contains independent training variants: `main-deepseek.py`, `main-gemini.py`, `main-gpt.py`, `main-perplexity.py`, and `main_claude.py`. They use different layer sizes and optimizers, so their reported accuracy and training time are not directly comparable.
+The other scripts are variants that DeepSeek, Gemini, GPT, Perplexity and Claude each wrote for a performance comparison: `main-deepseek.py`, `main-gemini.py`, `main-gpt.py`, `main-perplexity.py` and `main_claude.py`. They use different layer sizes and optimisers, so their reported accuracy and training time are not directly comparable.
 
 ## Run it
 

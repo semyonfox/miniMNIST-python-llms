@@ -83,11 +83,12 @@ class IdxTests(unittest.TestCase):
                 sys.modules[module_name] = module
                 spec.loader.exec_module(module)
 
-                for bad_file, data in (
-                    ("train-images.idx3-ubyte", image_file(magic=0)),
-                    ("train-labels.idx1-ubyte", label_file(labels=b"\x00\x0a")),
-                    ("train-labels.idx1-ubyte", label_file(count=1, labels=b"\x00")),
-                    ("t10k-labels.idx1-ubyte", label_file(count=1, labels=b"\x00")),
+                # match the loader's messages so numpy shape errors from training can't pass for them
+                for bad_file, data, message in (
+                    ("train-images.idx3-ubyte", image_file(magic=0), "invalid image header"),
+                    ("train-labels.idx1-ubyte", label_file(labels=b"\x00\x0a"), "invalid label payload"),
+                    ("train-labels.idx1-ubyte", label_file(count=1, labels=b"\x00"), "count mismatch"),
+                    ("t10k-labels.idx1-ubyte", label_file(count=1, labels=b"\x00"), "count mismatch"),
                 ):
                     files = {
                         "train-images.idx3-ubyte": image_file(),
@@ -103,7 +104,7 @@ class IdxTests(unittest.TestCase):
 
                     with self.subTest(bad_file=bad_file, data=data), \
                          patch("builtins.open", side_effect=synthetic_open), \
-                         self.assertRaises(ValueError):
+                         self.assertRaisesRegex(ValueError, message):
                         module.main()
 
 
