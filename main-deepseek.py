@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 import numpy as np
+from idx import check_count, load_images, load_labels
 
 # Neural Network Configuration
 INPUT_SIZE = 784
@@ -39,18 +40,12 @@ class InputData:
 
 def load_mnist_images(filename: str) -> tuple[int, np.ndarray]:
     """Optimized MNIST image loading."""
-    with open(filename, 'rb') as f:
-        _, num_images, rows, cols = np.frombuffer(f.read(16), dtype='>i4')
-        images = np.frombuffer(f.read(), dtype=np.uint8).reshape(num_images, rows * cols)
-        return num_images, (images.astype(np.float32) / 255.0)
+    return load_images(filename)
 
 
 def load_mnist_labels(filename: str) -> tuple[int, np.ndarray]:
     """Optimized MNIST label loading."""
-    with open(filename, 'rb') as f:
-        _, num_labels = np.frombuffer(f.read(8), dtype='>i4')
-        labels = np.frombuffer(f.read(), dtype=np.uint8)
-        return num_labels, labels
+    return load_labels(filename)
 
 
 def forward_propagation(layer: Layer, inputs: np.ndarray) -> np.ndarray:
@@ -76,13 +71,15 @@ def backward_propagation(layer: Layer, input: np.ndarray, output_grad: np.ndarra
     batch_size = input.shape[0]
 
     # Optimized weight update
+    input_grad = output_grad @ layer.weights.T
+
     layer.weights -= (input.T @ output_grad) * (learning_rate / batch_size)
 
     # Optimized bias update
     layer.biases -= np.sum(output_grad, axis=0) * (learning_rate / batch_size)
 
     # Return input gradient for next layer
-    return output_grad @ layer.weights.T
+    return input_grad
 
 
 def train(net: Network, input: np.ndarray, label: np.ndarray, learning_rate: float) -> float:
@@ -124,10 +121,12 @@ def predict(net: Network, input: np.ndarray) -> np.ndarray:
 def main():
     # Load data
     num_images, training_images = load_mnist_images("train-images.idx3-ubyte")
-    _, training_labels = load_mnist_labels("train-labels.idx1-ubyte")
+    num_labels, training_labels = load_mnist_labels("train-labels.idx1-ubyte")
+    check_count(num_images, num_labels)
 
     num_test_images, test_images = load_mnist_images("t10k-images.idx3-ubyte")
-    _, test_labels = load_mnist_labels("t10k-labels.idx1-ubyte")
+    num_test_labels, test_labels = load_mnist_labels("t10k-labels.idx1-ubyte")
+    check_count(num_test_images, num_test_labels)
 
     # Initialize network
     net = Network(

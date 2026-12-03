@@ -1,52 +1,37 @@
-# miniMNIST-python
-This project is an implementation of the neural network found in [miniMNIST-c](https://github.com/konrad-gajdus/miniMNIST-c), in Python, with NumPy.
+# miniMNIST Python
 
-It is a minimal neural network for classifying handwritten digits from the MNIST dataset, and the entire implementation is **87 lines of code** according to `cloc`.
+A NumPy implementation of a small, fully connected network that classifies handwritten digits in MNIST. `main.py` is the workshop version, with one hidden layer, ReLU, cross-entropy loss, and gradient descent.
 
-Unlike [miniMNIST-c](https://github.com/konrad-gajdus/miniMNIST-c), this project makes use of one library: [NumPy](https://numpy.org/).
+`main.py` comes from [daxorinator/miniMNIST-python](https://github.com/daxorinator/miniMNIST-python), written for a workshop run by [CompSoc](https://github.com/ugcompsoc) at the University of Galway on 2024-10-16. That project is itself a Python port of [miniMNIST-c](https://github.com/konrad-gajdus/miniMNIST-c).
 
-NumPy is used for its powerful N-dimensional arrays which are extremely fast and allow the entire network to be vectorised and trained rapidly.
+The repository also contains independent training variants: `main-deepseek.py`, `main-gemini.py`, `main-gpt.py`, `main-perplexity.py`, and `main_claude.py`. They use different layer sizes and optimizers, so their reported accuracy and training time are not directly comparable.
 
-It also makes translating the mathematics behind a simple feed-foward neural network into Python much easier as it provides useful functions such as the matrix dot product, the normal distribution, and the argmax function.
+## Run it
 
-## Features
-* Two-layer Neural Network (Input -> Hidden -> Output)
-* ReLU activation for the Hidden Layer and SoftMax activation for the Output Layer
-* Cross-entropy Loss function (Log Loss)
-* Stochastic Gradient Descent (SGD) optimizer
+Use Python 3.12 or newer. From the repository root, install the dependency in an environment of your choice:
 
-## Differences
-* The code for `miniMNIST-python` is commented to an almost extreme degree, as this implementation was developed for a workshop presented by [CompSoc - University of Galway's Computer Society](https://github.com/ugcompsoc) on 2024/10/16
-* Many of the optimisations made to `miniMNIST-c` since its initially release have not been implemented in `miniMNIST-python`
-* Does not implement Momentum-based variation of Stochastic Gradient Descent
-* Utilises the `t10k` testing dataset rather than taking a slice of the `MNIST` training dataset for testing
-
-## Prerequisites and Usage
-* Python 3.12
-* NumPy
-* MNIST dataset files:
-  - train-images.idx3-ubyte
-  - train-labels.idx1-ubyte
-  - t10k-images.idx3-ubyte
-  - t10k-labels.idx1-ubyte
-
-1. Place the MNIST dataset files in the same directory as `main.py` (the root of the project)
-2. Install NumPy:
 ```bash
-pip install numpy
+python3 -m pip install -r requirements.txt
 ```
-3. Execute the program with Python 3.12:
-```bash
-python main.py.old
-```
-The script will train the neural network and output the accuracy and average loss for each training epoch.
 
-## Configuration Options
-The constants at the top of `main.py` can be adjusted to change the behaviour of the network, namely:
-- `HIDDEN_SIZE`: The number of neurons in the Hidden Layer
-- `LEARNING_RATE`: The learning rate for Stochastic Gradient Descent
-- `EPOCHS`: The number of training epochs
-- `BATCH_SIZE`: The batch size for training (in this implementation it must be a number which divides cleanly into 60,000)
+The four MNIST IDX files are already in the repository root. Run the workshop version from that directory:
+
+```bash
+python3 main.py
+```
+
+The script prints accuracy on the `t10k` test set and average training loss after each epoch. It does not save the trained weights. Each script reads the IDX files relative to the current working directory. To run another variant, replace `main.py` in the command with its filename.
+
+The constants near the top of each script control the hidden layer size, learning rate, epochs, and batch size. The last batch may be smaller than `BATCH_SIZE`, so the batch size does not need to divide 60,000. The default run is 100 epochs, so start with a lower `EPOCHS` value for a quick local check.
+
+Run the checks with the command below. They use small synthetic inputs and never train on the real dataset.
+
+```bash
+python3 -m unittest discover -s . -p 'test_*.py'
+```
+
+`idx.py` is the shared IDX loader every script uses. It rejects files whose header, payload size or labels don't match.
 
 ## License
-This project is open-source and available under the [MIT License](https://github.com/daxorinator/miniMNIST-python/blob/main/LICENSE).
+
+[MIT](LICENSE).
