@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 import numpy as np
+from idx import check_count, load_images, load_labels
 
 # Neural Network Configuration
 INPUT_SIZE = 784
@@ -87,22 +88,7 @@ def load_mnist_images(filename: str) -> (int, np.ndarray):
     :returns A tuple containing the number of images as an int and the image array as an np.ndarray
     :rtype: (int, np.ndarray)
     """
-    with open(filename, 'rb') as f:
-        # Interpret the 16 bytes from f.read(16) as 4 big-endian integers
-        # The first one (ignored) is the magic number, the next 3 are
-        # the number of images, and number of vertical and horizontal pixels
-        _, num_images, rows, cols = np.frombuffer(f.read(16), dtype='>i4')
-
-        # Interpret every byte after that as a grayscale pixel, represented by an unsigned 8-bit integer
-        # i.e. a value between 0 and 255 - then reshape the array of integers into a 2 dimensional array
-        # of size num_images x rows*cols, i.e. a bunch of arrays with rows*cols pixels in them
-        images = np.frombuffer(f.read(), dtype=np.uint8).reshape(num_images, rows * cols)
-
-        # Neural Nets usually work better when their inputs are floats, all of the integer pixel values
-        # can be converted into floats between 0 and 1 by dividing them by 255
-
-        # Return the number of images, and the 2D array of images with pixel values expressed as floats
-        return num_images, images.astype(np.float32) / 255.0
+    return load_images(filename)
 
 
 def load_mnist_labels(filename: str) -> (int, np.ndarray):
@@ -115,15 +101,7 @@ def load_mnist_labels(filename: str) -> (int, np.ndarray):
     :returns A tuple containing the number of labels as an int and the label array as an np.ndarray
     :rtype: (int, np.ndarray)
     """
-    with open(filename, 'rb') as f:
-        # Read (and ignore) the magic number, and number of labels
-        _, num_labels = np.frombuffer(f.read(8), dtype='>i4')
-
-        # Read the rest of the bytes as unsigned 8-bit integers,
-        # each label is only 1 byte as labels are 0-9
-        labels = np.frombuffer(f.read(), dtype=np.uint8)
-
-        return num_labels, labels
+    return load_labels(filename)
 
 
 def forward_propagation(layer: Layer, inputs: np.ndarray) -> np.ndarray:
@@ -227,11 +205,11 @@ def backward_propagation(layer: Layer, input: np.ndarray, output_grad: np.ndarra
     :returns: The loss gradient with respect to the layer inputs, based on the provided loss gradient with respect to the layer outputs
     :rtype: np.ndarray
     """
+    input_grad = np.dot(output_grad, layer.weights.transpose())
+
     layer.weights -= np.dot(input.transpose(), output_grad) * learning_rate
 
     layer.biases -= np.sum(output_grad, axis=0) * learning_rate
-
-    input_grad = np.dot(output_grad, layer.weights.transpose())
 
     return input_grad
 
@@ -305,14 +283,16 @@ def main():
     # Load the training images and the number of training images in the dataset
     num_images, training_images = load_mnist_images("train-images.idx3-ubyte")
     # Load the training labels
-    _, training_labels = load_mnist_labels("train-labels.idx1-ubyte")
+    num_labels, training_labels = load_mnist_labels("train-labels.idx1-ubyte")
+    check_count(num_images, num_labels)
 
     # Instantiate an InputData struct containing the training data
     training_data = InputData(training_images, training_labels, num_images)
 
     # Repeat above for the test data
     num_test_images, test_images = load_mnist_images("t10k-images.idx3-ubyte")
-    _, test_labels = load_mnist_labels("t10k-labels.idx1-ubyte")
+    num_test_labels, test_labels = load_mnist_labels("t10k-labels.idx1-ubyte")
+    check_count(num_test_images, num_test_labels)
     test_data = InputData(test_images, test_labels, num_test_images)
 
     # Instantiate a new Neural Network, with two new layers based on the parameters at the top of the file

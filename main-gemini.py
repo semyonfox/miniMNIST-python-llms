@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 import numpy as np
+from idx import check_count, load_images, load_labels
 
 # --- Optimised Neural Network Configuration ---
 # Architecture
@@ -68,19 +69,13 @@ class InputData:
     image_count: int
 
 
-# --- Data Loading (Unchanged) ---
+# --- Data Loading ---
 def load_mnist_images(filename: str) -> (int, np.ndarray):
-    with open(filename, 'rb') as f:
-        _, num_images, rows, cols = np.frombuffer(f.read(16), dtype='>i4')
-        images = np.frombuffer(f.read(), dtype=np.uint8).reshape(num_images, rows * cols)
-        return num_images, images.astype(np.float32) / 255.0
+    return load_images(filename)
 
 
 def load_mnist_labels(filename: str) -> (int, np.ndarray):
-    with open(filename, 'rb') as f:
-        _, num_labels = np.frombuffer(f.read(8), dtype='>i4')
-        labels = np.frombuffer(f.read(), dtype=np.uint8)
-        return num_labels, labels
+    return load_labels(filename)
 
 
 # --- Core Functions (Updated) ---
@@ -192,11 +187,13 @@ def predict(net: Network, inputs: np.ndarray) -> np.ndarray:
 def main():
     # Load data
     num_images, training_images = load_mnist_images("train-images.idx3-ubyte")
-    _, training_labels = load_mnist_labels("train-labels.idx1-ubyte")
+    num_labels, training_labels = load_mnist_labels("train-labels.idx1-ubyte")
+    check_count(num_images, num_labels)
     training_data = InputData(training_images, training_labels, num_images)
 
     num_test_images, test_images = load_mnist_images("t10k-images.idx3-ubyte")
-    _, test_labels = load_mnist_labels("t10k-labels.idx1-ubyte")
+    num_test_labels, test_labels = load_mnist_labels("t10k-labels.idx1-ubyte")
+    check_count(num_test_images, num_test_labels)
     test_data = InputData(test_images, test_labels, num_test_images)
 
     # Initialize the deeper network

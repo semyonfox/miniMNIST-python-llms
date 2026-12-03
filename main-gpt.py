@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 import numpy as np
+from idx import check_count, load_images, load_labels
 
 # Neural Network Configuration
 INPUT_SIZE = 784
@@ -50,16 +51,10 @@ class InputData:
 # ------------------ Utility Functions ------------------ #
 
 def load_mnist_images(filename: str) -> (int, np.ndarray):
-    with open(filename, 'rb') as f:
-        _, num_images, rows, cols = np.frombuffer(f.read(16), dtype='>i4')
-        images = np.frombuffer(f.read(), dtype=np.uint8).reshape(num_images, rows * cols)
-        return num_images, images.astype(np.float32) / 255.0
+    return load_images(filename)
 
 def load_mnist_labels(filename: str) -> (int, np.ndarray):
-    with open(filename, 'rb') as f:
-        _, num_labels = np.frombuffer(f.read(8), dtype='>i4')
-        labels = np.frombuffer(f.read(), dtype=np.uint8)
-        return num_labels, labels
+    return load_labels(filename)
 
 # ------------------ Activations ------------------ #
 
@@ -82,6 +77,7 @@ def backward_adam(layer: Layer, inputs: np.ndarray, output_grad: np.ndarray, lr:
                   beta1=0.9, beta2=0.999, epsilon=1e-8, t=1, l2_lambda=0.0):
     grad_w = np.dot(inputs.T, output_grad) / inputs.shape[0] + l2_lambda * layer.weights
     grad_b = np.mean(output_grad, axis=0)
+    input_grad = np.dot(output_grad, layer.weights.T)
 
     # Adam updates
     layer.m_w = beta1 * layer.m_w + (1 - beta1) * grad_w
@@ -96,7 +92,6 @@ def backward_adam(layer: Layer, inputs: np.ndarray, output_grad: np.ndarray, lr:
     v_b_hat = layer.v_b / (1 - beta2 ** t)
     layer.biases -= lr * m_b_hat / (np.sqrt(v_b_hat) + epsilon)
 
-    input_grad = np.dot(output_grad, layer.weights.T)
     return input_grad
 
 # ------------------ Training / Prediction ------------------ #
@@ -109,7 +104,7 @@ def train(net: Network, inputs: np.ndarray, labels: np.ndarray, lr: float, t: in
     final_output = softmax(final_linear)
 
     # Cross-entropy gradient
-    output_grad = (final_output - labels) / inputs.shape[0]
+    output_grad = final_output - labels
 
     # Backward
     hidden_grad = backward_adam(net.output, hidden_output, output_grad, lr, t=t, l2_lambda=L2_LAMBDA)
@@ -126,11 +121,13 @@ def predict(net: Network, inputs: np.ndarray) -> np.ndarray:
 def main():
     # Load data
     num_images, training_images = load_mnist_images("train-images.idx3-ubyte")
-    _, training_labels = load_mnist_labels("train-labels.idx1-ubyte")
+    num_labels, training_labels = load_mnist_labels("train-labels.idx1-ubyte")
+    check_count(num_images, num_labels)
     training_data = InputData(training_images, training_labels, num_images)
 
     num_test_images, test_images = load_mnist_images("t10k-images.idx3-ubyte")
-    _, test_labels = load_mnist_labels("t10k-labels.idx1-ubyte")
+    num_test_labels, test_labels = load_mnist_labels("t10k-labels.idx1-ubyte")
+    check_count(num_test_images, num_test_labels)
     test_data = InputData(test_images, test_labels, num_test_images)
 
     # Network initialization
@@ -139,6 +136,7 @@ def main():
         output=Layer.initialize(HIDDEN_SIZE, OUTPUT_SIZE, is_output=True)
     )
 
+    t = 0
     for epoch in range(1, EPOCHS + 1):
         # Shuffle training data
         indices = np.arange(num_images)
@@ -153,7 +151,7 @@ def main():
             one_hot_labels = np.eye(OUTPUT_SIZE)[batch_labels]
 
             # Train step
-            t = epoch  # timestep for Adam
+            t += 1
             train(net, batch_images, one_hot_labels, LEARNING_RATE, t=t)
 
             # Compute loss
