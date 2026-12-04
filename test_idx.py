@@ -13,14 +13,8 @@ import numpy as np
 from idx import load_images, load_labels
 
 
-SCRIPTS = (
-    "main.py",
-    "main-deepseek.py",
-    "main-gemini.py",
-    "main-gpt.py",
-    "main-perplexity.py",
-    "main_claude.py",
-)
+# every variant, including new ones, must load data through idx.py
+SCRIPTS = tuple(sorted(path.name for path in Path(__file__).parent.glob("main*.py")))
 
 
 def image_file(count=2, rows=1, cols=2, pixels=b"\x00\xff\xff\x00", magic=2051):
@@ -74,6 +68,7 @@ class IdxTests(unittest.TestCase):
                 read_from(data, load_labels)
 
     def test_each_entry_point_rejects_bad_files_before_training(self):
+        self.assertGreaterEqual(len(SCRIPTS), 6)
         for name in SCRIPTS:
             with self.subTest(name=name):
                 path = Path(__file__).parent / name
